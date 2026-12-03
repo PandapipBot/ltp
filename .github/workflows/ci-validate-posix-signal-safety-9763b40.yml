@@ -1,0 +1,36 @@
+name: Validate LTP signal-safety gate for #12
+
+on:
+  push:
+    branches:
+      - ci/validate-posix-signal-safety-9763b40
+
+permissions:
+  contents: read
+
+jobs:
+  signal-safety:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 3webs-org/spicule
+          ref: beb45ea93272cb29156b35f47667e15eae0718b4
+          path: spicule
+          persist-credentials: false
+      - name: Install the checker toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 llvm-18-dev libclang-18-dev libclang-cpp18-dev
+      - name: Check POSIX interface fixture changes
+        env:
+          BASE: 991d121d736ca2c00e49dffc66671c41ab8f685d
+          HEAD: 9763b4043ebe79a86da509cd0b9f0e565d17e89e
+        run: |
+          git diff --exit-code "$HEAD" -- testcases/open_posix_testsuite
+          python3 testcases/open_posix_testsuite/tools/check-signal-safety.py \
+            --spicule spicule --base "$BASE" --head "$HEAD" --jobs "$(nproc)"
